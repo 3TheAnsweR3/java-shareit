@@ -26,6 +26,7 @@ public class Item {
         this.name = name;
         this.description = description;
         this.available = available;
+        this.owner = owner;
     }
 
     public void setId(Long id) {
