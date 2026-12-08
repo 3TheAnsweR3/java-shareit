@@ -66,4 +66,18 @@ public class UserApiTest {
                 .andExpect(status().isNotFound());
 
     }
+
+    @Test
+    @DisplayName("Возвращает 409 при создании пользователя с занятым email")
+    void shouldRejectCreateNewUserWithSameEmail() throws Exception {
+        mockMvc.perform(post("/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Андрей\",\"email\":\"andrey55@ya.ru\"}"))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Иван\",\"email\":\"andrey55@ya.ru\"}"))
+                .andExpect(status().isConflict());
+    }
 }

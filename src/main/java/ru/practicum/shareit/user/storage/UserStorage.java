@@ -22,4 +22,14 @@ public class UserStorage {
     public User findById(Long id) {
         return map.get(id);
     }
+
+    public boolean existsByEmail(String email) {
+        for (User user : map.values()) {
+            String contain = user.getEmail();
+            if (contain.equals(email)) {
+                return true;
+            }
+        }
+        return false;
+    }
 }

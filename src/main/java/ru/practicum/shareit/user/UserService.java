@@ -1,6 +1,7 @@
 package ru.practicum.shareit.user;
 
 import org.springframework.stereotype.Service;
+import ru.practicum.shareit.exception.EmailAlreadyExistsException;
 import ru.practicum.shareit.exception.UserNotFoundException;
 import ru.practicum.shareit.user.storage.UserStorage;
 
@@ -13,7 +14,12 @@ public class UserService {
     }
 
     public User makeNewUser(User user) {
-        return userStorage.saveUser(user);
+        boolean exist = userStorage.existsByEmail(user.getEmail());
+        if (exist) {
+            throw new EmailAlreadyExistsException("Пользователь с таким Email уже существует!");
+        } else {
+            return userStorage.saveUser(user);
+        }
     }
 
     public User findById(Long id) {
