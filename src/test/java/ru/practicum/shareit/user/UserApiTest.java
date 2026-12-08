@@ -80,4 +80,31 @@ public class UserApiTest {
                         .content("{\"name\":\"Иван\",\"email\":\"andrey55@ya.ru\"}"))
                 .andExpect(status().isConflict());
     }
+
+    @Test
+    @DisplayName("Возвращает 400 при создании пользователя без email")
+    void shouldRejectCreateNewUserWithoutEmail() throws Exception {
+        mockMvc.perform(post("/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Андрей\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("Возвращает 400 при создании пользователя с email из пробелов")
+    void shouldRejectCreateNewUserWithBlankEmail() throws Exception {
+        mockMvc.perform(post("/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Иван\",\"email\":\" \"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("Возвращает 400 при создании пользователя с не правильным форматом email")
+    void shouldRejectCreateNewUserWithIncorrectFormatEmail() throws Exception {
+        mockMvc.perform(post("/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Иван\",\"email\":\"ivan\"}"))
+                .andExpect(status().isBadRequest());
+    }
 }

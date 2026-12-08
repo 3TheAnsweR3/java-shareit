@@ -1,8 +1,10 @@
 package ru.practicum.shareit.user;
 
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import ru.practicum.shareit.exception.UserWithoutEmailException;
 import ru.practicum.shareit.user.dto.UserDto;
 
 /**
@@ -20,7 +22,10 @@ public class UserController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public UserDto createUser(@RequestBody UserDto userDto) {
+    public UserDto createUser(@Valid @RequestBody UserDto userDto) {
+        if (userDto.getEmail() == null || userDto.getEmail().isBlank()) {
+            throw new UserWithoutEmailException("Укажите Email для нового пользователя!");
+        }
         User user = UserMapper.toUser(userDto);
         User savedUser = userService.makeNewUser(user);
         return UserMapper.toDto(savedUser);
