@@ -18,4 +18,8 @@ public class UserStorage {
         countId++;
         return user;
     }
+
+    public User findById(Long id) {
+        return map.get(id);
+    }
 }

@@ -26,4 +26,8 @@ public class UserController {
         return UserMapper.toDto(savedUser);
     }
 
+    @GetMapping("/{id}")
+    public UserDto getUser(@PathVariable("id") Long id) {
+        return UserMapper.toDto(userService.findById(id));
+    }
 }

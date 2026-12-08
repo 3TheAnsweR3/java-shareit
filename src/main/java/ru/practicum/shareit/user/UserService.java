@@ -1,6 +1,7 @@
 package ru.practicum.shareit.user;
 
 import org.springframework.stereotype.Service;
+import ru.practicum.shareit.exception.UserNotFoundException;
 import ru.practicum.shareit.user.storage.UserStorage;
 
 @Service
@@ -13,5 +14,13 @@ public class UserService {
 
     public User makeNewUser(User user) {
         return userStorage.saveUser(user);
+    }
+
+    public User findById(Long id) {
+        User user = userStorage.findById(id);
+        if (user == null) {
+            throw new UserNotFoundException("Пользователь с ID - " + id + " не найден!");
+        }
+        return user;
     }
 }

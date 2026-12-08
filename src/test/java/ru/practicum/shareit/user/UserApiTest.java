@@ -1,5 +1,6 @@
 package ru.practicum.shareit.user;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -7,9 +8,12 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import ru.practicum.shareit.user.dto.UserDto;
 
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -19,20 +23,47 @@ public class UserApiTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @Autowired
+    private ObjectMapper objectMapper;
+
     @Test
     @DisplayName("Создаёт пользователя и возвращает его данные")
     void shouldCreateUserWithGeneratedId() throws Exception {
         mockMvc.perform(post("/users")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "name": "Иван",
-                                  "email": "ivan55@ya.ru"
-                                }
-                                """))
+                .content("{\"name\":\"Иван\",\"email\":\"ivan55@ya.ru\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value("Иван"))
                 .andExpect(jsonPath("$.email").value("ivan55@ya.ru"))
                 .andExpect(jsonPath("$.id").isNumber());
+    }
+
+    @Test
+    @DisplayName("Возвращает созданного пользователя по ID")
+    void shouldReturnCreatedUserById() throws Exception {
+       MvcResult result = mockMvc.perform(post("/users")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Александр\",\"email\":\"alex55@ya.ru\"}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+       String responseBody = result.getResponse().getContentAsString();
+
+        UserDto createdUser = objectMapper.readValue(responseBody, UserDto.class);
+        Long userId = createdUser.getId();
+
+        mockMvc.perform(get("/users/{id}", userId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Александр"))
+                .andExpect(jsonPath("$.email").value("alex55@ya.ru"))
+                .andExpect(jsonPath("$.id").value(userId));
+    }
+
+    @Test
+    @DisplayName("Возвращает 404, если пользователь не найден")
+    void shouldReturnNotFoundWhenUserDoesNotExist() throws Exception {
+        mockMvc.perform(get("/users/{id}", Long.MAX_VALUE))
+                .andExpect(status().isNotFound());
+
     }
 }
