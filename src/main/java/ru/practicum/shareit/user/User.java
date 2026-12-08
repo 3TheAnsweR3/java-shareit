@@ -21,7 +21,7 @@ public class User {
 
     public void setId(Long id) {
         if (this.id != null) {
-            throw new IllegalStateException("У пользователя у же есть ID");
+            throw new IllegalStateException("У пользователя уже есть ID");
         }
         if (id == null) {
             throw new IllegalArgumentException("ID не может быть null");

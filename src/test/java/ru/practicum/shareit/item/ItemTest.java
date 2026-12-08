@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 public class ItemTest {
     @Test
     @DisplayName("Должен возвращать переданного владельца")
-    void shouldReturnCorrectOwner() {
+    void shouldReturnAssignedOwner() {
         User owner = new User("Иван", "ivan55@ya.ru");
         Item item = new Item("Дрель",
                 "Дрель электрическая 800 ватт",

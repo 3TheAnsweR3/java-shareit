@@ -2,7 +2,6 @@ package ru.practicum.shareit.request;
 
 import lombok.Getter;
 import lombok.NonNull;
-import lombok.Setter;
 import ru.practicum.shareit.user.User;
 
 import java.time.LocalDateTime;
@@ -10,7 +9,6 @@ import java.time.LocalDateTime;
 /**
  * TODO Sprint add-item-requests.
  */
-@Setter
 @Getter
 public class ItemRequest {
     private Long id;

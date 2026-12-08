@@ -10,26 +10,26 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public class ItemRequestTest {
     @Test
-    @DisplayName("Должен возвращать корректное время создания запроса")
-    void shouldReturnCorrectCreatedTime() {
-        User correctRequestor = new User("Ivan", "ivan55@ya.ru");
+    @DisplayName("Фиксирует время создания нового запроса")
+    void shouldSetCreatedTimeDuringConstruction() {
+        User requestor = new User("Ivan", "ivan55@ya.ru");
         LocalDateTime before = LocalDateTime.now();
-        ItemRequest request = new ItemRequest("Строительный пылесос", correctRequestor);
-        LocalDateTime target = request.getCreated();
+        ItemRequest request = new ItemRequest("Строительный пылесос", requestor);
+        LocalDateTime created = request.getCreated();
         LocalDateTime after = LocalDateTime.now();
 
-        assertNotNull(target);
+        assertNotNull(created);
 
-        boolean isBetween = !target.isBefore(before) && !target.isAfter(after);
+        boolean isBetween = !created.isBefore(before) && !created.isAfter(after);
         assertTrue(isBetween);
     }
 
     @Test
-    @DisplayName("Должен возвращать корректного создателя запроса")
-    void shouldReturnCorrectRequestor() {
-        User correctRequestor = new User("Ivan", "ivan55@ya.ru");
-        ItemRequest request = new ItemRequest("Строительный пылесос", correctRequestor);
+    @DisplayName("Хранит переданного автора запроса")
+    void shouldKeepAssignedRequestor() {
+        User requestor = new User("Ivan", "ivan55@ya.ru");
+        ItemRequest request = new ItemRequest("Строительный пылесос", requestor);
 
-        assertSame(correctRequestor, request.getRequestor());
+        assertSame(requestor, request.getRequestor());
     }
 }

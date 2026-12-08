@@ -18,79 +18,78 @@ public class BookingTest {
     Item item = new Item("Дрель", "Дрель электрическая 800 Вт", true, owner);
 
     @Test
-    @DisplayName("Должен возвращать корректные данные при создании бронирования")
-    void shouldReturnCurrentDataOfBooking() {
-        LocalDateTime currentStartDate = LocalDateTime.of(
+    @DisplayName("Хранит переданные даты и начинает со статуса WAITING")
+    void shouldInitializeDatesAndWaitingStatus() {
+        LocalDateTime start = LocalDateTime.of(
                 2026, 12, 3, 10, 0, 0, 0);
-        LocalDateTime currentEndDate = LocalDateTime.of(
+        LocalDateTime end = LocalDateTime.of(
                 2026, 12, 3, 12, 0, 0, 0);
         Booking booking = new Booking(
-                currentStartDate,
-                currentEndDate,
+                start,
+                end,
                 item,
                 booker);
 
         assertEquals(BookingStatus.WAITING, booking.getStatus());
-        assertEquals(currentStartDate, booking.getStart());
-        assertEquals(currentEndDate, booking.getEnd());
+        assertEquals(start, booking.getStart());
+        assertEquals(end, booking.getEnd());
     }
 
     @Test
-    @DisplayName("Должен выбрасывать исключение когда дата начала бронирования позже или равна концу бронирования")
-    void shouldRejectNewBookingWithIncorrectDate() {
-        LocalDateTime currentStartDate = LocalDateTime.of(
+    @DisplayName("Отклоняет создание, если время начала совпадает со временем окончания")
+    void shouldRejectBookingWhenStartEqualsEnd() {
+        LocalDateTime start = LocalDateTime.of(
                 2026, 12, 3, 10, 0, 0, 0);
-        LocalDateTime currentEndDate = LocalDateTime.of(
+        LocalDateTime end = LocalDateTime.of(
                 2026, 12, 3, 10, 0, 0, 0);
         assertThrows(IllegalArgumentException.class, () -> new Booking(
-                currentStartDate,
-                currentEndDate,
+                start,
+                end,
                 item,
                 booker));
     }
 
     @Test
-    @DisplayName("Должен хранить вещь и арендатора")
-    void shouldSaveItemAndBooker() {
-        LocalDateTime currentStartDate = LocalDateTime.of(
+    @DisplayName("Хранит переданные вещь и арендатора")
+    void shouldKeepAssignedItemAndBooker() {
+        LocalDateTime start = LocalDateTime.of(
                 2026, 12, 3, 10, 0, 0, 0);
-        LocalDateTime currentEndDate = LocalDateTime.of(
+        LocalDateTime end = LocalDateTime.of(
                 2026, 12, 3, 12, 0, 0, 0);
         Booking booking = new Booking(
-                currentStartDate,
-                currentEndDate,
+                start,
+                end,
                 item,
                 booker);
 
-        assertNotNull(booking.getBooker());
         assertSame(booker, booking.getBooker());
         assertSame(item, booking.getItem());
     }
 
     @Test
-    @DisplayName("Не должен сохранять бронирование если дата начала позже даты конца бронирования")
-    void shouldRejectAddNewBookingWithStartDateAfterEndsDate() {
-        LocalDateTime currentStartDate = LocalDateTime.of(
+    @DisplayName("Отклоняет создание, если время начала позже времени окончания")
+    void shouldRejectBookingWhenStartIsAfterEnd() {
+        LocalDateTime start = LocalDateTime.of(
                 2026, 12, 3, 12, 0, 0, 0);
-        LocalDateTime currentEndDate = LocalDateTime.of(
+        LocalDateTime end = LocalDateTime.of(
                 2026, 12, 3, 10, 0, 0, 0);
         assertThrows(IllegalArgumentException.class, () -> new Booking(
-                currentStartDate,
-                currentEndDate,
+                start,
+                end,
                 item,
                 booker));
     }
 
     @Test
-    @DisplayName("Должен выбрасывать исключение если booker - null")
-    void shouldRejectNewBookingWithBookerEqualsNull() {
-        LocalDateTime currentStartDate = LocalDateTime.of(
+    @DisplayName("Отклоняет создание бронирования без арендатора")
+    void shouldRejectBookingWhenBookerIsNull() {
+        LocalDateTime start = LocalDateTime.of(
                 2026, 12, 3, 10, 0, 0, 0);
-        LocalDateTime currentEndDate = LocalDateTime.of(
+        LocalDateTime end = LocalDateTime.of(
                 2026, 12, 3, 12, 0, 0, 0);
         assertThrows(NullPointerException.class, () -> new Booking(
-                currentStartDate,
-                currentEndDate,
+                start,
+                end,
                 item,
                 null));
     }
