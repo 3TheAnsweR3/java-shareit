@@ -11,9 +11,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import ru.practicum.shareit.user.dto.UserDto;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -107,4 +106,156 @@ public class UserApiTest {
                         .content("{\"name\":\"Иван\",\"email\":\"ivan\"}"))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    @DisplayName("Должен изменять имя но сохранять ID и Email")
+    void shouldChangeNameButSaveIdAndEmail() throws Exception {
+        MvcResult result = mockMvc.perform(post("/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Александр\",\"email\":\"patch_alex55@ya.ru\"}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        String responseBody = result.getResponse().getContentAsString();
+
+        UserDto createdUser = objectMapper.readValue(responseBody, UserDto.class);
+        Long userId = createdUser.getId();
+
+        mockMvc.perform(patch("/users/{id}", userId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Саша\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Саша"))
+                .andExpect(jsonPath("$.email").value("patch_alex55@ya.ru"))
+                .andExpect(jsonPath("$.id").value(userId));
+    }
+
+    @Test
+    @DisplayName("Должен изменять Email но сохранять ID и Имя")
+    void shouldChangeEmailButSaveIdAndName() throws Exception {
+        MvcResult result = mockMvc.perform(post("/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Александр\",\"email\":\"patch_alex66@ya.ru\"}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        String responseBody = result.getResponse().getContentAsString();
+
+        UserDto createdUser = objectMapper.readValue(responseBody, UserDto.class);
+        Long userId = createdUser.getId();
+
+        mockMvc.perform(patch("/users/{id}", userId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"patch_alex44@ya.ru\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Александр"))
+                .andExpect(jsonPath("$.email").value("patch_alex44@ya.ru"))
+                .andExpect(jsonPath("$.id").value(userId));
+    }
+
+    @Test
+    @DisplayName("Должен отклонять изменение Email на некорректный формат")
+    void shouldRejectIncorrectFormatEmail() throws Exception {
+        MvcResult result = mockMvc.perform(post("/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Александр\",\"email\":\"patch_valid55@ya.ru\"}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        String responseBody = result.getResponse().getContentAsString();
+
+        UserDto createdUser = objectMapper.readValue(responseBody, UserDto.class);
+        Long userId = createdUser.getId();
+
+        mockMvc.perform(patch("/users/{id}", userId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"invalid\"}"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(get("/users/{id}", userId))
+                .andExpect(jsonPath("$.name").value("Александр"))
+                .andExpect(jsonPath("$.email").value("patch_valid55@ya.ru"))
+                .andExpect(jsonPath("$.id").value(userId));
+    }
+
+    @Test
+    @DisplayName("Должен отклонять изменение на пустой Email")
+    void shouldRejectEmptyEmail() throws Exception {
+        MvcResult result = mockMvc.perform(post("/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Александр\",\"email\":\"patch_valid66@ya.ru\"}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        String responseBody = result.getResponse().getContentAsString();
+
+        UserDto createdUser = objectMapper.readValue(responseBody, UserDto.class);
+        Long userId = createdUser.getId();
+
+        mockMvc.perform(patch("/users/{id}", userId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"\"}"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(get("/users/{id}", userId))
+                .andExpect(jsonPath("$.name").value("Александр"))
+                .andExpect(jsonPath("$.email").value("patch_valid66@ya.ru"))
+                .andExpect(jsonPath("$.id").value(userId));
+    }
+
+    @Test
+    @DisplayName("")
+    void shouldRejectChangeEmailIfItsAlreadyExists() throws Exception {
+        MvcResult result = mockMvc.perform(post("/users")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Петр\", \"email\":\"petr55@ya.ru\"}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        mockMvc.perform(post("/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Анна\", \"email\":\"anna55@ya.ru\"}"))
+                .andExpect(status().isCreated());
+
+        String responseBody = result.getResponse().getContentAsString();
+
+        UserDto createdUser = objectMapper.readValue(responseBody, UserDto.class);
+        Long userId = createdUser.getId();
+
+        mockMvc.perform(patch("/users/{id}", userId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Сергей\",\"email\":\"anna55@ya.ru\"}"))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(get("/users/{id}", userId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Петр"))
+                .andExpect(jsonPath("$.email").value("petr55@ya.ru"))
+                .andExpect(jsonPath("$.id").value(userId));
+    }
+
+    @Test
+    @DisplayName("")
+    void shouldAllowKeepingCurrentEmailWhenChangingName() throws Exception {
+        MvcResult result = mockMvc.perform(post("/users")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Алексей\",\"email\":\"aleksey55@ya.ru\"}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        String responseBody = result.getResponse().getContentAsString();
+
+        UserDto createdUser = objectMapper.readValue(responseBody, UserDto.class);
+        Long userId = createdUser.getId();
+
+        mockMvc.perform(patch("/users/{id}", userId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Иван\",\"email\":\"aleksey55@ya.ru\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Иван"))
+                .andExpect(jsonPath("$.email").value("aleksey55@ya.ru"))
+                .andExpect(jsonPath("$.id").value(userId));
+    }
+
+
 }

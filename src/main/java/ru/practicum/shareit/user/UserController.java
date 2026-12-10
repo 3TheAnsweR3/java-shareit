@@ -35,4 +35,9 @@ public class UserController {
     public UserDto getUser(@PathVariable("id") Long id) {
         return UserMapper.toDto(userService.findById(id));
     }
+
+    @PatchMapping("/{id}")
+    public UserDto updateUser(@PathVariable("id") Long id, @Valid @RequestBody UserDto userDto) {
+        return UserMapper.toDto(userService.updateUser(id, userDto.getName(), userDto.getEmail()));
+    }
 }
