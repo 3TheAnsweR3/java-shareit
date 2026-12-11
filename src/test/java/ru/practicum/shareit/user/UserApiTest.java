@@ -257,5 +257,26 @@ public class UserApiTest {
                 .andExpect(jsonPath("$.id").value(userId));
     }
 
+    @Test
+    @DisplayName("Должен возвращать 404 при поиске удаленного пользователя")
+    void shouldReturnNotFoundIfUserWasDeleted() throws Exception {
+        MvcResult result = mockMvc.perform(post("/users")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Алексей\",\"email\":\"aleksey22@ya.ru\"}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        String responseBody = result.getResponse().getContentAsString();
+
+        UserDto createdUser = objectMapper.readValue(responseBody, UserDto.class);
+        Long userId = createdUser.getId();
+
+        mockMvc.perform(delete("/users/{id}", userId))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/users/{id}", userId))
+                .andExpect(status().isNotFound());
+    }
+
+
 
 }

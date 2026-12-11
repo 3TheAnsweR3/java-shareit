@@ -32,4 +32,8 @@ public class UserStorage {
         }
         return false;
     }
+
+    public User deleteById(Long id) {
+        return map.remove(id);
+    }
 }

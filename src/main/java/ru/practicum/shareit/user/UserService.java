@@ -49,4 +49,11 @@ public class UserService {
         }
         return user;
     }
+
+    public void deleteUser(Long id) {
+        User result = userStorage.deleteById(id);
+        if (result == null) {
+            throw new UserNotFoundException("Пользователь с таким ID не найден!");
+        }
+    }
 }

@@ -40,4 +40,10 @@ public class UserController {
     public UserDto updateUser(@PathVariable("id") Long id, @Valid @RequestBody UserDto userDto) {
         return UserMapper.toDto(userService.updateUser(id, userDto.getName(), userDto.getEmail()));
     }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteUser(@PathVariable("id") Long id) {
+        userService.deleteUser(id);
+    }
 }
