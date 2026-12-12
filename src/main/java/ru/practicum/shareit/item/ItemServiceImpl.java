@@ -2,6 +2,7 @@ package ru.practicum.shareit.item;
 
 import org.springframework.stereotype.Service;
 import ru.practicum.shareit.exception.InvalidDataException;
+import ru.practicum.shareit.exception.ItemNotFoundException;
 import ru.practicum.shareit.item.dto.ItemDto;
 import ru.practicum.shareit.item.model.Item;
 import ru.practicum.shareit.item.storage.ItemStorage;
@@ -33,5 +34,18 @@ public class ItemServiceImpl implements ItemService {
         Item item = ItemMapper.toItem(itemDto, owner);
         Item savedItem = itemStorage.saveItem(item);
         return ItemMapper.toDto(savedItem);
+    }
+
+    @Override
+    public ItemDto getItem(Long itemId) {
+        return ItemMapper.toDto(findItem(itemId));
+    }
+
+    private Item findItem(Long itemId) {
+        Item item = itemStorage.findById(itemId);
+        if (item == null) {
+            throw new ItemNotFoundException(itemId);
+        }
+        return item;
     }
 }

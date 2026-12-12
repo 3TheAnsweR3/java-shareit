@@ -9,10 +9,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import ru.practicum.shareit.exception.ItemNotFoundException;
+import ru.practicum.shareit.item.dto.ItemDto;
 import ru.practicum.shareit.user.dto.UserDto;
 
 import java.nio.charset.StandardCharsets;
 
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -76,6 +79,27 @@ class ItemApiTest {
         }
     }
 
+    @Test
+    @DisplayName("Другой пользователь может прочитать вещь")
+    void shouldAllowReadingAnotherUsersItem() throws Exception {
+        Long ownerId = createUser("Иван", "ivan22@ya.ru");
+        Long otherId = createUser("Алексей", "aleksey44@ya.ru");
+        Long itemId = createItem(ownerId, DRILL);
+
+        mockMvc.perform(get("/items/{id}", itemId).header(USER_ID_HEADER, otherId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(itemId))
+                .andExpect(jsonPath("$.name").value("Дрель"));
+    }
+
+    @Test
+    @DisplayName("Возвращает 404 при чтении неизвестной вещи")
+    void shouldReturnNotFoundForMissingItem() throws Exception {
+        mockMvc.perform(get("/items/{id}", Long.MAX_VALUE))
+                .andExpect(status().isNotFound())
+                .andExpect(result -> assertInstanceOf(ItemNotFoundException.class, result.getResolvedException()));
+    }
+
     private Long createUser(String name, String email) throws Exception {
         UserDto user = new UserDto(null, name, email);
         MvcResult result = mockMvc.perform(post("/users")
@@ -87,4 +111,13 @@ class ItemApiTest {
         return objectMapper.readValue(body, UserDto.class).getId();
     }
 
+    private Long createItem(Long ownerId, String body) throws Exception {
+        MvcResult result = mockMvc.perform(post("/items")
+                        .header(USER_ID_HEADER, ownerId)
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String response = result.getResponse().getContentAsString(StandardCharsets.UTF_8);
+        return objectMapper.readValue(response, ItemDto.class).getId();
+    }
 }

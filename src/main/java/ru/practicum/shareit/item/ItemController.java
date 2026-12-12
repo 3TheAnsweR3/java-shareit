@@ -19,4 +19,9 @@ public class ItemController {
     public ItemDto createItem(@RequestHeader(USER_ID_HEADER) Long ownerId, @RequestBody ItemDto itemDto) {
         return itemService.createItem(ownerId, itemDto);
     }
+
+    @GetMapping("/{itemId}")
+    public ItemDto getItem(@PathVariable Long itemId) {
+        return itemService.getItem(itemId);
+    }
 }

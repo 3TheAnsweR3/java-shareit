@@ -16,4 +16,8 @@ public class ItemStorage {
         items.put(item.getId(), item);
         return item;
     }
+
+    public Item findById(Long id) {
+        return items.get(id);
+    }
 }

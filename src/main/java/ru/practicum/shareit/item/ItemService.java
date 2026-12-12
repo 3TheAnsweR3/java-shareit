@@ -4,4 +4,6 @@ import ru.practicum.shareit.item.dto.ItemDto;
 
 public interface ItemService {
     ItemDto createItem(Long ownerId, ItemDto itemDto);
+
+    ItemDto getItem(Long itemId);
 }
