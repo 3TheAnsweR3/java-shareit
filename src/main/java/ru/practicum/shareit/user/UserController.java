@@ -1,21 +1,16 @@
 package ru.practicum.shareit.user;
 
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-import ru.practicum.shareit.exception.UserWithoutEmailException;
+import ru.practicum.shareit.exception.InvalidDataException;
 import ru.practicum.shareit.user.dto.UserDto;
 
-/**
- * TODO Sprint add-controllers.
- */
 @RestController
 @RequestMapping(path = "/users")
 public class UserController {
     private final UserService userService;
 
-    @Autowired
     public UserController(UserService userService) {
         this.userService = userService;
     }
@@ -24,10 +19,13 @@ public class UserController {
     @ResponseStatus(HttpStatus.CREATED)
     public UserDto createUser(@Valid @RequestBody UserDto userDto) {
         if (userDto.getEmail() == null || userDto.getEmail().isBlank()) {
-            throw new UserWithoutEmailException("Укажите Email для нового пользователя!");
+            throw new InvalidDataException("Укажите email пользователя");
+        }
+        if (userDto.getName() == null || userDto.getName().isBlank()) {
+            throw new InvalidDataException("Укажите имя пользователя");
         }
         User user = UserMapper.toUser(userDto);
-        User savedUser = userService.makeNewUser(user);
+        User savedUser = userService.createUser(user);
         return UserMapper.toDto(savedUser);
     }
 

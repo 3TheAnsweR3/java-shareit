@@ -4,9 +4,6 @@ import lombok.Getter;
 import lombok.NonNull;
 import lombok.Setter;
 
-/**
- * TODO Sprint add-controllers.
- */
 @Setter
 @Getter
 public class User {

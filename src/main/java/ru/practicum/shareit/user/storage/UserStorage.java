@@ -8,25 +8,23 @@ import java.util.Map;
 
 @Repository
 public class UserStorage {
-    Map<Long, User> map = new HashMap<>();
+    private final Map<Long, User> users = new HashMap<>();
 
-    private Long countId = 1L;
+    private long nextId = 1L;
 
     public User saveUser(User user) {
-        user.setId(countId);
-        map.put(countId, user);
-        countId++;
+        user.setId(nextId++);
+        users.put(user.getId(), user);
         return user;
     }
 
     public User findById(Long id) {
-        return map.get(id);
+        return users.get(id);
     }
 
     public boolean existsByEmail(String email) {
-        for (User user : map.values()) {
-            String contain = user.getEmail();
-            if (contain.equals(email)) {
+        for (User user : users.values()) {
+            if (user.getEmail().equals(email)) {
                 return true;
             }
         }
@@ -34,6 +32,6 @@ public class UserStorage {
     }
 
     public User deleteById(Long id) {
-        return map.remove(id);
+        return users.remove(id);
     }
 }
