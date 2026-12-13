@@ -157,6 +157,25 @@ class ItemApiTest {
                 .andExpect(result -> assertInstanceOf(ItemNotFoundException.class, result.getResolvedException()));
     }
 
+    @Test
+    @DisplayName("Возвращает только вещи владельца, включая недоступные")
+    void shouldReturnOnlyOwnersItems() throws Exception {
+        Long ownerId = createUser("Николай", "nikolay22@ya.ru");
+        Long otherId = createUser("Анна", "anna44@ya.ru");
+        Long itemId = createItem(ownerId,
+                "{\"name\":\"Пила\",\"description\":\"Ручная\",\"available\":false}");
+
+        mockMvc.perform(get("/items").header(USER_ID_HEADER, otherId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+        createItem(otherId, DRILL);
+        mockMvc.perform(get("/items").header(USER_ID_HEADER, ownerId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(itemId))
+                .andExpect(jsonPath("$[0].available").value(false));
+    }
+
     private Long createUser(String name, String email) throws Exception {
         UserDto user = new UserDto(null, name, email);
         MvcResult result = mockMvc.perform(post("/users")

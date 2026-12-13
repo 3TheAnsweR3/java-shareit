@@ -4,6 +4,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import ru.practicum.shareit.item.dto.ItemDto;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/items")
 public class ItemController {
@@ -29,5 +31,10 @@ public class ItemController {
     public ItemDto updateItem(@RequestHeader(USER_ID_HEADER) Long ownerId,
                               @PathVariable Long itemId, @RequestBody ItemDto itemDto) {
         return itemService.updateItem(ownerId, itemId, itemDto);
+    }
+
+    @GetMapping
+    public List<ItemDto> getOwnerItems(@RequestHeader(USER_ID_HEADER) Long ownerId) {
+        return itemService.getOwnerItems(ownerId);
     }
 }

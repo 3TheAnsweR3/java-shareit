@@ -3,7 +3,9 @@ package ru.practicum.shareit.item.storage;
 import org.springframework.stereotype.Repository;
 import ru.practicum.shareit.item.model.Item;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 @Repository
@@ -19,5 +21,15 @@ public class ItemStorage {
 
     public Item findById(Long id) {
         return items.get(id);
+    }
+
+    public List<Item> findByOwnerId(Long ownerId) {
+        List<Item> result = new ArrayList<>();
+        for (Item item : items.values()) {
+            if (item.getOwner().getId().equals(ownerId)) {
+                result.add(item);
+            }
+        }
+        return result;
     }
 }

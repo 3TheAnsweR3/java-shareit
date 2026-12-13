@@ -9,6 +9,9 @@ import ru.practicum.shareit.item.storage.ItemStorage;
 import ru.practicum.shareit.user.User;
 import ru.practicum.shareit.user.UserService;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Service
 public class ItemServiceImpl implements ItemService {
     private final ItemStorage itemStorage;
@@ -70,11 +73,25 @@ public class ItemServiceImpl implements ItemService {
         return ItemMapper.toDto(item);
     }
 
+    @Override
+    public List<ItemDto> getOwnerItems(Long ownerId) {
+        userService.findById(ownerId);
+        return toDtoList(itemStorage.findByOwnerId(ownerId));
+    }
+
     private Item findItem(Long itemId) {
         Item item = itemStorage.findById(itemId);
         if (item == null) {
             throw new ItemNotFoundException(itemId);
         }
         return item;
+    }
+
+    private List<ItemDto> toDtoList(List<Item> items) {
+        List<ItemDto> result = new ArrayList<>();
+        for (Item item : items) {
+            result.add(ItemMapper.toDto(item));
+        }
+        return result;
     }
 }
