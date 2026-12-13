@@ -37,4 +37,9 @@ public class ItemController {
     public List<ItemDto> getOwnerItems(@RequestHeader(USER_ID_HEADER) Long ownerId) {
         return itemService.getOwnerItems(ownerId);
     }
+
+    @GetMapping("/search")
+    public List<ItemDto> searchItems(@RequestParam String text) {
+        return itemService.searchItems(text);
+    }
 }

@@ -12,4 +12,6 @@ public interface ItemService {
     ItemDto updateItem(Long ownerId, Long itemId, ItemDto itemDto);
 
     List<ItemDto> getOwnerItems(Long ownerId);
+
+    List<ItemDto> searchItems(String text);
 }

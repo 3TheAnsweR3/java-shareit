@@ -6,6 +6,7 @@ import ru.practicum.shareit.item.model.Item;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @Repository
@@ -27,6 +28,22 @@ public class ItemStorage {
         List<Item> result = new ArrayList<>();
         for (Item item : items.values()) {
             if (item.getOwner().getId().equals(ownerId)) {
+                result.add(item);
+            }
+        }
+        return result;
+    }
+
+    public List<Item> searchAvailable(String text) {
+        String query = text.toLowerCase(Locale.ROOT);
+        List<Item> result = new ArrayList<>();
+        for (Item item : items.values()) {
+            if (!item.isAvailable()) {
+                continue;
+            }
+            String name = item.getName().toLowerCase(Locale.ROOT);
+            String description = item.getDescription().toLowerCase(Locale.ROOT);
+            if (name.contains(query) || description.contains(query)) {
                 result.add(item);
             }
         }

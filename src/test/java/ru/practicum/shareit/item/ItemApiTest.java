@@ -176,6 +176,29 @@ class ItemApiTest {
                 .andExpect(jsonPath("$[0].available").value(false));
     }
 
+    @Test
+    @DisplayName("Ищет доступные вещи по названию и описанию без учёта регистра")
+    void shouldSearchAvailableItems() throws Exception {
+        Long ownerId = createUser("Александр", "alex77@ya.ru");
+        Long readerId = createUser("Елена", "elena55@ya.ru");
+        Long itemId = createItem(ownerId,
+                "{\"name\":\"Шуруповёрт\",\"description\":\"Аккумуляторный\",\"available\":true}");
+        createItem(ownerId,
+                "{\"name\":\"Шуруповёрт\",\"description\":\"Аккумуляторный\",\"available\":false}");
+
+        for (String text : new String[]{"РУПО", "кКуМуля"}) {
+            mockMvc.perform(get("/items/search").param("text", text).header(USER_ID_HEADER, readerId))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.length()").value(1))
+                    .andExpect(jsonPath("$[0].id").value(itemId));
+        }
+        for (String text : new String[]{"", "  ", "велосипед"}) {
+            mockMvc.perform(get("/items/search").param("text", text).header(USER_ID_HEADER, readerId))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$").isEmpty());
+        }
+    }
+
     private Long createUser(String name, String email) throws Exception {
         UserDto user = new UserDto(null, name, email);
         MvcResult result = mockMvc.perform(post("/users")

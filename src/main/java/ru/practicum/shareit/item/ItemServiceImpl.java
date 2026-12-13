@@ -79,6 +79,14 @@ public class ItemServiceImpl implements ItemService {
         return toDtoList(itemStorage.findByOwnerId(ownerId));
     }
 
+    @Override
+    public List<ItemDto> searchItems(String text) {
+        if (text.isBlank()) {
+            return List.of();
+        }
+        return toDtoList(itemStorage.searchAvailable(text));
+    }
+
     private Item findItem(Long itemId) {
         Item item = itemStorage.findById(itemId);
         if (item == null) {
