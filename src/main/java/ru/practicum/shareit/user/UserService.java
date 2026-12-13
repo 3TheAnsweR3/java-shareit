@@ -29,6 +29,10 @@ public class UserService {
         return user;
     }
 
+    public void checkUserExists(Long id) {
+        findById(id);
+    }
+
     public User updateUser(Long id, String name, String email) {
         User user = findById(id);
         if (name != null && name.isBlank()) {

@@ -46,7 +46,7 @@ public class ItemServiceImpl implements ItemService {
 
     @Override
     public ItemDto updateItem(Long ownerId, Long itemId, ItemDto itemDto) {
-        userService.findById(ownerId);
+        userService.checkUserExists(ownerId);
         Item item = findItem(itemId);
         if (!item.getOwner().getId().equals(ownerId)) {
             throw new ItemNotFoundException(itemId);
@@ -75,13 +75,13 @@ public class ItemServiceImpl implements ItemService {
 
     @Override
     public List<ItemDto> getOwnerItems(Long ownerId) {
-        userService.findById(ownerId);
+        userService.checkUserExists(ownerId);
         return toDtoList(itemStorage.findByOwnerId(ownerId));
     }
 
     @Override
     public List<ItemDto> searchItems(String text) {
-        if (text.isBlank()) {
+        if (text == null || text.isBlank()) {
             return List.of();
         }
         return toDtoList(itemStorage.searchAvailable(text));
