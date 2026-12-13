@@ -20,8 +20,8 @@ public class Booking {
     private BookingStatus status = BookingStatus.WAITING;
 
     public Booking(@NonNull LocalDateTime start, @NonNull LocalDateTime end, @NonNull Item item, @NonNull User booker) {
-        if (start.isAfter(end) || start.isEqual(end)) {
-            throw new IllegalArgumentException();
+        if (!start.isBefore(end)) {
+            throw new IllegalArgumentException("Начало бронирования должно быть раньше окончания");
         }
         this.start = start;
         this.end = end;

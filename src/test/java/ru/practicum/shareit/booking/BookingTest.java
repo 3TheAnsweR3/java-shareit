@@ -10,12 +10,9 @@ import java.time.LocalDateTime;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class BookingTest {
-    /*User owner = null;*/
-    User owner = new User("Иван", "ivan55@ya.ru");
-    /*User booker = null;*/
-    User booker = new User("Александр", "alex44@ya.ru");
-    /* Item item = null*/
-    Item item = new Item("Дрель", "Дрель электрическая 800 Вт", true, owner);
+    private final User owner = new User("Иван", "ivan55@ya.ru");
+    private final User booker = new User("Александр", "alex44@ya.ru");
+    private final Item item = new Item("Дрель", "Дрель электрическая 800 Вт", true, owner);
 
     @Test
     @DisplayName("Хранит переданные даты и начинает со статуса WAITING")

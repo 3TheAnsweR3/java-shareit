@@ -12,9 +12,9 @@ import java.time.LocalDateTime;
 @Getter
 public class ItemRequest {
     private Long id;
-    private String description;
-    private User requestor;
-    private LocalDateTime created = LocalDateTime.now();
+    private final String description;
+    private final User requestor;
+    private final LocalDateTime created = LocalDateTime.now();
 
     public ItemRequest(@NonNull String description, @NonNull User requestor) {
         this.description = description;
@@ -23,7 +23,7 @@ public class ItemRequest {
 
     public void setId(Long id) {
         if (this.id != null) {
-            throw new IllegalStateException("У запроса у же есть ID");
+            throw new IllegalStateException("У запроса уже есть ID");
         }
         if (id == null) {
             throw new IllegalArgumentException("ID не может быть null");
