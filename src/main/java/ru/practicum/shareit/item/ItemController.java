@@ -24,4 +24,10 @@ public class ItemController {
     public ItemDto getItem(@PathVariable Long itemId) {
         return itemService.getItem(itemId);
     }
+
+    @PatchMapping("/{itemId}")
+    public ItemDto updateItem(@RequestHeader(USER_ID_HEADER) Long ownerId,
+                              @PathVariable Long itemId, @RequestBody ItemDto itemDto) {
+        return itemService.updateItem(ownerId, itemId, itemDto);
+    }
 }

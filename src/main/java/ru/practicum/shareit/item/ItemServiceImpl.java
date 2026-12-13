@@ -41,6 +41,35 @@ public class ItemServiceImpl implements ItemService {
         return ItemMapper.toDto(findItem(itemId));
     }
 
+    @Override
+    public ItemDto updateItem(Long ownerId, Long itemId, ItemDto itemDto) {
+        userService.findById(ownerId);
+        Item item = findItem(itemId);
+        if (!item.getOwner().getId().equals(ownerId)) {
+            throw new ItemNotFoundException(itemId);
+        }
+
+        String name = itemDto.getName();
+        String description = itemDto.getDescription();
+        if (name != null && name.isBlank()) {
+            throw new InvalidDataException("Название вещи не может быть пустым");
+        }
+        if (description != null && description.isBlank()) {
+            throw new InvalidDataException("Описание вещи не может быть пустым");
+        }
+
+        if (name != null) {
+            item.setName(name);
+        }
+        if (description != null) {
+            item.setDescription(description);
+        }
+        if (itemDto.getAvailable() != null) {
+            item.setAvailable(itemDto.getAvailable());
+        }
+        return ItemMapper.toDto(item);
+    }
+
     private Item findItem(Long itemId) {
         Item item = itemStorage.findById(itemId);
         if (item == null) {

@@ -6,4 +6,6 @@ public interface ItemService {
     ItemDto createItem(Long ownerId, ItemDto itemDto);
 
     ItemDto getItem(Long itemId);
+
+    ItemDto updateItem(Long ownerId, Long itemId, ItemDto itemDto);
 }

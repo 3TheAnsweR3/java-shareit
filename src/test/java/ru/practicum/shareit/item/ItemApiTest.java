@@ -80,12 +80,16 @@ class ItemApiTest {
     }
 
     @Test
-    @DisplayName("Другой пользователь может прочитать вещь")
-    void shouldAllowReadingAnotherUsersItem() throws Exception {
+    @DisplayName("Другой пользователь может прочитать вещь, но не может её изменить")
+    void shouldAllowReadingButRejectEditingAnotherUsersItem() throws Exception {
         Long ownerId = createUser("Иван", "ivan22@ya.ru");
         Long otherId = createUser("Алексей", "aleksey44@ya.ru");
         Long itemId = createItem(ownerId, DRILL);
 
+        mockMvc.perform(patch("/items/{id}", itemId)
+                        .header(USER_ID_HEADER, otherId)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Пила\"}"))
+                .andExpect(status().isNotFound());
         mockMvc.perform(get("/items/{id}", itemId).header(USER_ID_HEADER, otherId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(itemId))
@@ -93,9 +97,62 @@ class ItemApiTest {
     }
 
     @Test
-    @DisplayName("Возвращает 404 при чтении неизвестной вещи")
+    @DisplayName("Сохраняет изменения отдельных полей вещи, включая available=false")
+    void shouldUpdateOnlyProvidedFields() throws Exception {
+        Long ownerId = createUser("Мария", "maria55@ya.ru");
+        Long itemId = createItem(ownerId, DRILL);
+        mockMvc.perform(patch("/items/{id}", itemId)
+                        .header(USER_ID_HEADER, ownerId)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"available\":false}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Дрель"))
+                .andExpect(jsonPath("$.description").value("Дрель 800 Вт"))
+                .andExpect(jsonPath("$.available").value(false));
+        mockMvc.perform(patch("/items/{id}", itemId)
+                        .header(USER_ID_HEADER, ownerId)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Перфоратор\"}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(patch("/items/{id}", itemId)
+                        .header(USER_ID_HEADER, ownerId)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"description\":\"900 Вт\"}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/items/{id}", itemId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(itemId))
+                .andExpect(jsonPath("$.name").value("Перфоратор"))
+                .andExpect(jsonPath("$.description").value("900 Вт"))
+                .andExpect(jsonPath("$.available").value(false));
+    }
+
+    @Test
+    @DisplayName("Отклоняет ошибочное изменение целиком и требует заголовок владельца")
+    void shouldKeepItemAfterInvalidUpdate() throws Exception {
+        Long ownerId = createUser("Андрей", "andrey33@ya.ru");
+        Long itemId = createItem(ownerId, DRILL);
+        mockMvc.perform(patch("/items/{id}", itemId)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"available\":false}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(patch("/items/{id}", itemId)
+                        .header(USER_ID_HEADER, ownerId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Пила\",\"description\":\" \"}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/items/{id}", itemId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Дрель"))
+                .andExpect(jsonPath("$.available").value(true));
+    }
+
+    @Test
+    @DisplayName("Возвращает 404 при чтении и изменении неизвестной вещи")
     void shouldReturnNotFoundForMissingItem() throws Exception {
+        Long ownerId = createUser("Дмитрий", "dmitry77@ya.ru");
         mockMvc.perform(get("/items/{id}", Long.MAX_VALUE))
+                .andExpect(status().isNotFound())
+                .andExpect(result -> assertInstanceOf(ItemNotFoundException.class, result.getResolvedException()));
+        mockMvc.perform(patch("/items/{id}", Long.MAX_VALUE)
+                        .header(USER_ID_HEADER, ownerId)
+                        .contentType(MediaType.APPLICATION_JSON).content(DRILL))
                 .andExpect(status().isNotFound())
                 .andExpect(result -> assertInstanceOf(ItemNotFoundException.class, result.getResolvedException()));
     }
