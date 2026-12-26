@@ -6,6 +6,8 @@ import org.springframework.web.bind.annotation.*;
 import ru.practicum.shareit.booking.dto.BookingDto;
 import ru.practicum.shareit.booking.dto.BookingRequestDto;
 
+import java.util.List;
+
 @RestController
 @RequestMapping(path = "/bookings")
 public class BookingController {
@@ -34,5 +36,17 @@ public class BookingController {
     public BookingDto getBookingById(@RequestHeader(USER_ID_HEADER) Long userId,
                                      @PathVariable Long bookingId) {
         return bookingService.getBookingById(userId, bookingId);
+    }
+
+    @GetMapping
+    public List<BookingDto> getBookerBookings(@RequestHeader(USER_ID_HEADER) Long bookerId,
+                                              @RequestParam(defaultValue = "ALL") BookingState state) {
+        return bookingService.getBookerBookings(bookerId, state);
+    }
+
+    @GetMapping("/owner")
+    public List<BookingDto> getOwnerBookings(@RequestHeader(USER_ID_HEADER) Long ownerId,
+                                             @RequestParam(defaultValue = "ALL") BookingState state) {
+        return bookingService.getOwnerBookings(ownerId, state);
     }
 }

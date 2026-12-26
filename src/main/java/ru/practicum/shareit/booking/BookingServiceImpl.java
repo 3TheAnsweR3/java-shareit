@@ -12,6 +12,10 @@ import ru.practicum.shareit.item.storage.ItemRepository;
 import ru.practicum.shareit.user.User;
 import ru.practicum.shareit.user.UserService;
 
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
 @Service
 public class BookingServiceImpl implements BookingService {
     private final BookingRepository bookingRepository;
@@ -71,5 +75,45 @@ public class BookingServiceImpl implements BookingService {
             throw new BookingNotFoundException("Бронирование не найдено");
         }
         return BookingMapper.toDto(booking);
+    }
+
+    @Override
+    public List<BookingDto> getBookerBookings(Long bookerId, BookingState state) {
+        userService.checkUserExists(bookerId);
+        LocalDateTime now = LocalDateTime.now();
+        List<Booking> bookings = switch (state) {
+            case ALL -> bookingRepository.findAllByBooker_IdOrderByStartDesc(bookerId);
+            case CURRENT -> bookingRepository.findAllByBooker_IdAndStartLessThanEqualAndEndGreaterThanEqualOrderByStartDesc(
+                    bookerId, now, now);
+            case PAST -> bookingRepository.findAllByBooker_IdAndEndBeforeOrderByStartDesc(bookerId, now);
+            case FUTURE -> bookingRepository.findAllByBooker_IdAndStartAfterOrderByStartDesc(bookerId, now);
+            case WAITING -> bookingRepository.findAllByBooker_IdAndStatusOrderByStartDesc(bookerId, BookingStatus.WAITING);
+            case REJECTED -> bookingRepository.findAllByBooker_IdAndStatusOrderByStartDesc(bookerId, BookingStatus.REJECTED);
+        };
+        return toDtoList(bookings);
+    }
+
+    @Override
+    public List<BookingDto> getOwnerBookings(Long ownerId, BookingState state) {
+        userService.checkUserExists(ownerId);
+        LocalDateTime now = LocalDateTime.now();
+        List<Booking> bookings = switch (state) {
+            case ALL -> bookingRepository.findAllByItem_Owner_IdOrderByStartDesc(ownerId);
+            case CURRENT -> bookingRepository.findAllByItem_Owner_IdAndStartLessThanEqualAndEndGreaterThanEqualOrderByStartDesc(
+                    ownerId, now, now);
+            case PAST -> bookingRepository.findAllByItem_Owner_IdAndEndBeforeOrderByStartDesc(ownerId, now);
+            case FUTURE -> bookingRepository.findAllByItem_Owner_IdAndStartAfterOrderByStartDesc(ownerId, now);
+            case WAITING -> bookingRepository.findAllByItem_Owner_IdAndStatusOrderByStartDesc(ownerId, BookingStatus.WAITING);
+            case REJECTED -> bookingRepository.findAllByItem_Owner_IdAndStatusOrderByStartDesc(ownerId, BookingStatus.REJECTED);
+        };
+        return toDtoList(bookings);
+    }
+
+    private List<BookingDto> toDtoList(List<Booking> bookings) {
+        List<BookingDto> result = new ArrayList<>();
+        for (Booking booking : bookings) {
+            result.add(BookingMapper.toDto(booking));
+        }
+        return result;
     }
 }

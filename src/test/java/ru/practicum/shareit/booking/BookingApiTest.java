@@ -9,9 +9,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
 import ru.practicum.shareit.booking.dto.BookingRequestDto;
 import ru.practicum.shareit.item.dto.ItemDto;
+import ru.practicum.shareit.item.model.Item;
+import ru.practicum.shareit.item.storage.ItemRepository;
+import ru.practicum.shareit.user.User;
 import ru.practicum.shareit.user.dto.UserDto;
+import ru.practicum.shareit.user.storage.UserRepository;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
@@ -32,6 +37,15 @@ public class BookingApiTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private BookingRepository bookingRepository;
+
+    @Autowired
+    private ItemRepository itemRepository;
+
+    @Autowired
+    private UserRepository userRepository;
 
     @Test
     @DisplayName("Владелец подтверждает бронирование")
@@ -94,6 +108,102 @@ public class BookingApiTest {
                 .andExpect(jsonPath("$.status").value("WAITING"))
                 .andExpect(jsonPath("$.item.id").value(itemId))
                 .andExpect(jsonPath("$.booker.id").value(bookerId));
+    }
+
+    @Test
+    @DisplayName("Арендатор получает только свои бронирования от новых к старым")
+    void shouldReturnBookerBookings() throws Exception {
+        Long ownerId = createUser("Иван", "ivan14@ya.ru");
+        Long bookerId = createUser("Алексей", "alex26@ya.ru");
+        Long anotherBookerId = createUser("Сергей", "sergey27@ya.ru");
+        Long itemId = createItem(ownerId, DRILL);
+
+        LocalDateTime start = LocalDateTime.now().plusDays(1);
+        Long firstBookingId = createBooking(bookerId, itemId, start, start.plusDays(1));
+        Long secondBookingId = createBooking(bookerId, itemId, start.plusDays(2), start.plusDays(3));
+        createBooking(anotherBookerId, itemId, start.plusDays(4), start.plusDays(5));
+
+        mockMvc.perform(get("/bookings")
+                        .header(USER_ID_HEADER, bookerId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value(secondBookingId))
+                .andExpect(jsonPath("$[1].id").value(firstBookingId));
+    }
+
+    @Test
+    @DisplayName("Владелец получает бронирования всех своих вещей от новых к старым")
+    void shouldReturnOwnerBookings() throws Exception {
+        Long ownerId = createUser("Иван", "ivan15@ya.ru");
+        Long anotherOwnerId = createUser("Ольга", "olga16@ya.ru");
+        Long bookerId = createUser("Алексей", "alex28@ya.ru");
+        Long firstItemId = createItem(ownerId, DRILL);
+        Long secondItemId = createItem(ownerId,
+                "{\"name\":\"Молоток\",\"description\":\"Стальной\",\"available\":true}");
+        Long otherItemId = createItem(anotherOwnerId,
+                "{\"name\":\"Пила\",\"description\":\"Ручная\",\"available\":true}");
+
+        LocalDateTime start = LocalDateTime.now().plusDays(1);
+        Long firstBookingId = createBooking(bookerId, firstItemId, start, start.plusDays(1));
+        Long secondBookingId = createBooking(bookerId, secondItemId, start.plusDays(2), start.plusDays(3));
+        createBooking(bookerId, otherItemId, start.plusDays(4), start.plusDays(5));
+
+        mockMvc.perform(get("/bookings/owner")
+                        .header(USER_ID_HEADER, ownerId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value(secondBookingId))
+                .andExpect(jsonPath("$[1].id").value(firstBookingId));
+    }
+
+    @Test
+    @DisplayName("Фильтрует бронирования арендатора и владельца по state")
+    void shouldFilterBookingsByState() throws Exception {
+        Long ownerId = createUser("Иван", "ivan17@ya.ru");
+        Long bookerId = createUser("Алексей", "alex29@ya.ru");
+        Long itemId = createItem(ownerId, DRILL);
+
+        LocalDateTime now = LocalDateTime.now();
+        Item item = itemRepository.findById(itemId).orElseThrow();
+        User booker = userRepository.findById(bookerId).orElseThrow();
+
+        Long pastId = saveBooking(item, booker, now.minusDays(3), now.minusDays(2), BookingStatus.APPROVED);
+        Long currentId = saveBooking(item, booker, now.minusDays(1), now.plusDays(1), BookingStatus.APPROVED);
+        Long futureId = saveBooking(item, booker, now.plusDays(2), now.plusDays(3), BookingStatus.APPROVED);
+        Long waitingId = saveBooking(item, booker, now.plusDays(4), now.plusDays(5), BookingStatus.WAITING);
+        Long rejectedId = saveBooking(item, booker, now.plusDays(6), now.plusDays(7), BookingStatus.REJECTED);
+
+        checkBookingStates("/bookings", bookerId, pastId, currentId, futureId, waitingId, rejectedId);
+        checkBookingStates("/bookings/owner", ownerId, pastId, currentId, futureId, waitingId, rejectedId);
+    }
+
+    private Long saveBooking(Item item, User booker, LocalDateTime start, LocalDateTime end, BookingStatus status) {
+        Booking booking = new Booking(start, end, item, booker);
+        booking.setStatus(status);
+        return bookingRepository.save(booking).getId();
+    }
+
+    private void checkBookingStates(String path, Long userId, Long pastId, Long currentId,
+                                    Long futureId, Long waitingId, Long rejectedId) throws Exception {
+        checkBookingList(path, userId, "ALL", rejectedId, waitingId, futureId, currentId, pastId);
+        checkBookingList(path, userId, "CURRENT", currentId);
+        checkBookingList(path, userId, "PAST", pastId);
+        checkBookingList(path, userId, "FUTURE", rejectedId, waitingId, futureId);
+        checkBookingList(path, userId, "WAITING", waitingId);
+        checkBookingList(path, userId, "REJECTED", rejectedId);
+        mockMvc.perform(get(path).header(USER_ID_HEADER, userId).param("state", "UNKNOWN"))
+                .andExpect(status().isBadRequest());
+    }
+
+    private void checkBookingList(String path, Long userId, String state, Long... expectedIds) throws Exception {
+        ResultActions result = mockMvc.perform(get(path)
+                        .header(USER_ID_HEADER, userId)
+                        .param("state", state))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(expectedIds.length));
+        for (int i = 0; i < expectedIds.length; i++) {
+            result.andExpect(jsonPath("$[" + i + "].id").value(expectedIds[i]));
+        }
     }
 
     private Long createBooking(Long bookerId, Long itemId, LocalDateTime start, LocalDateTime end)
