@@ -1,12 +1,38 @@
 package ru.practicum.shareit.booking;
 
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+import ru.practicum.shareit.booking.dto.BookingDto;
+import ru.practicum.shareit.booking.dto.BookingRequestDto;
 
-/**
- * TODO Sprint add-bookings.
- */
 @RestController
 @RequestMapping(path = "/bookings")
 public class BookingController {
+    private static final String USER_ID_HEADER = "X-Sharer-User-Id";
+    private final BookingService bookingService;
+
+    public BookingController(BookingService bookingService) {
+        this.bookingService = bookingService;
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public BookingDto createBooking(@RequestHeader(USER_ID_HEADER) Long bookerId,
+                                    @Valid @RequestBody BookingRequestDto request) {
+        return bookingService.createBooking(bookerId, request);
+    }
+
+    @PatchMapping("/{bookingId}")
+    public BookingDto updateBookingStatus(@RequestHeader(USER_ID_HEADER) Long ownerId,
+                                          @PathVariable Long bookingId,
+                                          @RequestParam Boolean approved) {
+        return bookingService.updateBookingStatus(ownerId, bookingId, approved);
+    }
+
+    @GetMapping("/{bookingId}")
+    public BookingDto getBookingById(@RequestHeader(USER_ID_HEADER) Long userId,
+                                     @PathVariable Long bookingId) {
+        return bookingService.getBookingById(userId, bookingId);
+    }
 }
