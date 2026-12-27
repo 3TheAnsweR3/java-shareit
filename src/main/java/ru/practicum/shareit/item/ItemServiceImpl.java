@@ -72,8 +72,11 @@ public class ItemServiceImpl implements ItemService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public ItemDetailsDto getItem(Long itemId) {
-        return new ItemDetailsDto(ItemMapper.toDto(findItem(itemId)), null, null);
+        Item item = findItem(itemId);
+        List<CommentDto> comments = getCommentsByItem(List.of(item)).getOrDefault(itemId, List.of());
+        return new ItemDetailsDto(ItemMapper.toDto(item), null, null, comments);
     }
 
     @Override
@@ -106,6 +109,7 @@ public class ItemServiceImpl implements ItemService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ItemDetailsDto> getOwnerItems(Long ownerId) {
         userService.checkUserExists(ownerId);
         List<Item> items = itemRepository.findAllByOwner_Id(ownerId);
@@ -119,12 +123,14 @@ public class ItemServiceImpl implements ItemService {
             datesByItem.put(dates.getItemId(), dates);
         }
 
+        Map<Long, List<CommentDto>> commentsByItem = getCommentsByItem(items);
         List<ItemDetailsDto> result = new ArrayList<>();
         for (Item item : items) {
             BookingDates dates = datesByItem.get(item.getId());
             LocalDateTime lastBooking = dates == null ? null : dates.getLastBooking();
             LocalDateTime nextBooking = dates == null ? null : dates.getNextBooking();
-            result.add(new ItemDetailsDto(ItemMapper.toDto(item), lastBooking, nextBooking));
+            List<CommentDto> comments = commentsByItem.getOrDefault(item.getId(), List.of());
+            result.add(new ItemDetailsDto(ItemMapper.toDto(item), lastBooking, nextBooking, comments));
         }
         return result;
     }
@@ -135,6 +141,15 @@ public class ItemServiceImpl implements ItemService {
             return List.of();
         }
         return toDtoList(itemRepository.searchAvailable(text));
+    }
+
+    private Map<Long, List<CommentDto>> getCommentsByItem(List<Item> items) {
+        Map<Long, List<CommentDto>> commentsByItem = new HashMap<>();
+        for (Comment comment : commentRepository.findAllByItemInOrderByIdAsc(items)) {
+            Long itemId = comment.getItem().getId();
+            commentsByItem.computeIfAbsent(itemId, id -> new ArrayList<>()).add(ItemMapper.toCommentDto(comment));
+        }
+        return commentsByItem;
     }
 
     private Item findItem(Long itemId) {

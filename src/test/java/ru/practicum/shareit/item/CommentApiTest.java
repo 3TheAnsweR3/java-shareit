@@ -23,7 +23,10 @@ import ru.practicum.shareit.user.storage.UserRepository;
 
 import java.time.LocalDateTime;
 
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.empty;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -129,6 +132,51 @@ class CommentApiTest {
 
         createComment(drill, booker, "{}").andExpect(status().isBadRequest());
         createComment(drill, booker, "{\"text\":\"  \"}").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("В карточке вещи видны все отзывы с именами авторов")
+    void shouldShowCommentsInItem() throws Exception {
+        saveBooking(now.minusDays(4), now.minusDays(3), BookingStatus.APPROVED);
+        createComment(drill, booker, COMMENT).andExpect(status().isCreated());
+
+        User pavel = userRepository.save(new User("Павел", "pavel63@ya.ru"));
+        Booking booking = new Booking(now.minusDays(2), now.minusDays(1), drill, pavel);
+        booking.setStatus(BookingStatus.APPROVED);
+        bookingRepository.save(booking);
+        createComment(drill, pavel, "{\"text\":\"Удобная дрель\"}").andExpect(status().isCreated());
+
+        mockMvc.perform(get("/items/{itemId}", drill.getId()).header(USER_ID_HEADER, booker.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.comments.length()").value(2))
+                .andExpect(jsonPath("$.comments[0].id").isNumber())
+                .andExpect(jsonPath("$.comments[0].created").isNotEmpty())
+                .andExpect(jsonPath("$.comments[0].authorName").value("Мария"))
+                .andExpect(jsonPath("$.comments[0].text").value("Дрель работает хорошо"))
+                .andExpect(jsonPath("$.comments[1].authorName").value("Павел"))
+                .andExpect(jsonPath("$.comments[1].text").value("Удобная дрель"));
+    }
+
+    @Test
+    @DisplayName("В списке владельца у каждой вещи только свои отзывы")
+    void shouldShowCommentsForEachOwnerItem() throws Exception {
+        saveBooking(now.minusDays(2), now.minusDays(1), BookingStatus.APPROVED);
+        createComment(drill, booker, COMMENT).andExpect(status().isCreated());
+        Item hammer = itemRepository.save(new Item("Молоток", "Стальной", true, owner));
+
+        String drillPath = "$[?(@.id == " + drill.getId() + ")].comments";
+        String hammerPath = "$[?(@.id == " + hammer.getId() + ")].comments";
+        mockMvc.perform(get("/items").header(USER_ID_HEADER, owner.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath(drillPath + "[*].authorName", contains("Мария")))
+                .andExpect(jsonPath(drillPath + "[*].text", contains("Дрель работает хорошо")))
+                .andExpect(jsonPath(hammerPath, contains(empty())));
+
+        mockMvc.perform(get("/items/{itemId}", hammer.getId()).header(USER_ID_HEADER, booker.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.comments").isArray())
+                .andExpect(jsonPath("$.comments").isEmpty());
     }
 
     private void saveBooking(LocalDateTime start, LocalDateTime end, BookingStatus status) {
