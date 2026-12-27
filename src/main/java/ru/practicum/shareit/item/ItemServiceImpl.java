@@ -1,14 +1,18 @@
 package ru.practicum.shareit.item;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import ru.practicum.shareit.booking.BookingRepository;
 import ru.practicum.shareit.booking.BookingRepository.BookingDates;
 import ru.practicum.shareit.booking.BookingStatus;
 import ru.practicum.shareit.exception.InvalidDataException;
 import ru.practicum.shareit.exception.ItemNotFoundException;
+import ru.practicum.shareit.item.dto.CommentDto;
 import ru.practicum.shareit.item.dto.ItemDetailsDto;
 import ru.practicum.shareit.item.dto.ItemDto;
+import ru.practicum.shareit.item.model.Comment;
 import ru.practicum.shareit.item.model.Item;
+import ru.practicum.shareit.item.storage.CommentRepository;
 import ru.practicum.shareit.item.storage.ItemRepository;
 import ru.practicum.shareit.user.User;
 import ru.practicum.shareit.user.UserService;
@@ -24,12 +28,14 @@ public class ItemServiceImpl implements ItemService {
     private final ItemRepository itemRepository;
     private final UserService userService;
     private final BookingRepository bookingRepository;
+    private final CommentRepository commentRepository;
 
     public ItemServiceImpl(ItemRepository itemRepository, UserService userService,
-                           BookingRepository bookingRepository) {
+                           BookingRepository bookingRepository, CommentRepository commentRepository) {
         this.itemRepository = itemRepository;
         this.userService = userService;
         this.bookingRepository = bookingRepository;
+        this.commentRepository = commentRepository;
     }
 
     @Override
@@ -47,6 +53,22 @@ public class ItemServiceImpl implements ItemService {
         Item item = ItemMapper.toItem(itemDto, owner);
         Item savedItem = itemRepository.save(item);
         return ItemMapper.toDto(savedItem);
+    }
+
+    @Override
+    @Transactional
+    public CommentDto createComment(Long authorId, Long itemId, CommentDto commentDto) {
+        User author = userService.findById(authorId);
+        Item item = findItem(itemId);
+        boolean hasCompletedBooking = bookingRepository.existsByItem_IdAndBooker_IdAndStatusAndEndBefore(
+                itemId, authorId, BookingStatus.APPROVED, LocalDateTime.now());
+        if (!hasCompletedBooking) {
+            throw new InvalidDataException("Оставить отзыв можно только после окончания аренды этой вещи");
+        }
+
+        Comment comment = new Comment(commentDto.getText(), item, author);
+        Comment savedComment = commentRepository.save(comment);
+        return ItemMapper.toCommentDto(savedComment);
     }
 
     @Override

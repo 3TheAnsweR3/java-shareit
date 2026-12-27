@@ -31,6 +31,9 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     List<Booking> findAllByItem_Owner_IdAndStatusOrderByStartDesc(Long ownerId, BookingStatus status);
 
+    boolean existsByItem_IdAndBooker_IdAndStatusAndEndBefore(
+            Long itemId, Long bookerId, BookingStatus status, LocalDateTime now);
+
     @Query("SELECT b.item.id AS itemId, " +
             "MAX(CASE WHEN b.start <= :now THEN b.start END) AS lastBooking, " +
             "MIN(CASE WHEN b.start > :now THEN b.start END) AS nextBooking " +
