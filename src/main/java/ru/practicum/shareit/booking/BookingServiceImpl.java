@@ -3,6 +3,7 @@ package ru.practicum.shareit.booking;
 import org.springframework.stereotype.Service;
 import ru.practicum.shareit.booking.dto.BookingDto;
 import ru.practicum.shareit.booking.dto.BookingRequestDto;
+import ru.practicum.shareit.exception.BookingAccessDeniedException;
 import ru.practicum.shareit.exception.BookingNotFoundException;
 import ru.practicum.shareit.exception.InvalidDataException;
 import ru.practicum.shareit.exception.ItemNotFoundException;
@@ -52,7 +53,7 @@ public class BookingServiceImpl implements BookingService {
                 .orElseThrow(() -> new BookingNotFoundException("Бронирование не найдено"));
         Long actualOwnerId = booking.getItem().getOwner().getId();
         if (!actualOwnerId.equals(ownerId)) {
-            throw new BookingNotFoundException("Бронирование не найдено");
+            throw new BookingAccessDeniedException("Изменить статус бронирования может только владелец вещи");
         }
         if (!booking.getStatus().equals(BookingStatus.WAITING)) {
             throw new InvalidDataException("Статус бронирования уже изменен");

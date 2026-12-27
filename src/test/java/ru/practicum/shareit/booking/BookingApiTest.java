@@ -84,6 +84,43 @@ public class BookingApiTest {
     }
 
     @Test
+    @DisplayName("Только владелец вещи может подтвердить или отклонить бронирование")
+    void shouldForbidChangingBookingStatusByNonOwner() throws Exception {
+        Long ownerId = createUser("Иван", "ivan18@ya.ru");
+        Long bookerId = createUser("Ольга", "olga20@ya.ru");
+        Long otherId = createUser("Павел", "pavel31@ya.ru");
+        Long itemId = createItem(ownerId, DRILL);
+        LocalDateTime start = LocalDateTime.now().plusDays(1);
+        Long bookingId = createBooking(bookerId, itemId, start, start.plusDays(1));
+
+        mockMvc.perform(patch("/bookings/{bookingId}", bookingId)
+                        .header(USER_ID_HEADER, otherId)
+                        .param("approved", "true"))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(patch("/bookings/{bookingId}", bookingId)
+                        .header(USER_ID_HEADER, bookerId)
+                        .param("approved", "false"))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/bookings/{bookingId}", bookingId)
+                        .header(USER_ID_HEADER, ownerId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("WAITING"));
+    }
+
+    @Test
+    @DisplayName("Возвращает 404 при подтверждении несуществующего бронирования")
+    void shouldReturnNotFoundWhenApprovingMissingBooking() throws Exception {
+        Long ownerId = createUser("Анна", "anna32@ya.ru");
+
+        mockMvc.perform(patch("/bookings/{bookingId}", Long.MAX_VALUE)
+                        .header(USER_ID_HEADER, ownerId)
+                        .param("approved", "true"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     @DisplayName("Владелец и арендатор получают бронирование по ID")
     void shouldReturnBookingById() throws Exception {
         Long ownerId = createUser("Иван", "ivan13@ya.ru");
