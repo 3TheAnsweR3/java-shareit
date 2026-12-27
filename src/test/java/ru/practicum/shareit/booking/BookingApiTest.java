@@ -21,6 +21,8 @@ import ru.practicum.shareit.user.storage.UserRepository;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -212,6 +214,68 @@ public class BookingApiTest {
 
         checkBookingStates("/bookings", bookerId, pastId, currentId, futureId, waitingId, rejectedId);
         checkBookingStates("/bookings/owner", ownerId, pastId, currentId, futureId, waitingId, rejectedId);
+    }
+
+    @Test
+    @DisplayName("Показывает ближайшие подтверждённые бронирования каждой вещи владельца")
+    void shouldShowBookingDatesForOwnerItems() throws Exception {
+        Long ownerId = createUser("Иван", "ivan36@ya.ru");
+        Long bookerId = createUser("Мария", "maria37@ya.ru");
+        Long drillId = createItem(ownerId, DRILL);
+        Long hammerId = createItem(ownerId,
+                "{\"name\":\"Молоток\",\"description\":\"Стальной\",\"available\":true}");
+
+        Item drill = itemRepository.findById(drillId).orElseThrow();
+        Item hammer = itemRepository.findById(hammerId).orElseThrow();
+        User booker = userRepository.findById(bookerId).orElseThrow();
+        LocalDateTime now = LocalDateTime.now().withSecond(15).withNano(0);
+        saveBooking(drill, booker, now.minusDays(7), now.minusDays(6), BookingStatus.APPROVED);
+        saveBooking(drill, booker, now.minusDays(4), now.minusDays(3), BookingStatus.APPROVED);
+        saveBooking(drill, booker, now.minusDays(2), now.minusDays(1), BookingStatus.REJECTED);
+        saveBooking(drill, booker, now.plusDays(1), now.plusDays(2), BookingStatus.WAITING);
+        saveBooking(drill, booker, now.plusDays(3), now.plusDays(4), BookingStatus.APPROVED);
+        saveBooking(drill, booker, now.plusDays(6), now.plusDays(7), BookingStatus.APPROVED);
+        saveBooking(hammer, booker, now.minusDays(1), now.plusDays(1), BookingStatus.APPROVED);
+
+        String drillPath = "$[?(@.id == " + drillId + ")]";
+        String hammerPath = "$[?(@.id == " + hammerId + ")]";
+        mockMvc.perform(get("/items").header(USER_ID_HEADER, ownerId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath(drillPath + ".lastBooking", contains(now.minusDays(4).toString())))
+                .andExpect(jsonPath(drillPath + ".nextBooking", contains(now.plusDays(3).toString())))
+                .andExpect(jsonPath(hammerPath + ".lastBooking", contains(now.minusDays(1).toString())))
+                .andExpect(jsonPath(hammerPath + ".nextBooking", contains(nullValue())));
+    }
+
+    @Test
+    @DisplayName("Возвращает пустые даты, если вещь ещё не бронировали")
+    void shouldReturnNullDatesForItemWithoutBookings() throws Exception {
+        Long ownerId = createUser("Алексей", "alex38@ya.ru");
+        createItem(ownerId, DRILL);
+
+        mockMvc.perform(get("/items").header(USER_ID_HEADER, ownerId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].lastBooking").value(nullValue()))
+                .andExpect(jsonPath("$[0].nextBooking").value(nullValue()));
+    }
+
+    @Test
+    @DisplayName("Не показывает арендатору даты бронирований в карточке вещи")
+    void shouldHideBookingDatesFromBooker() throws Exception {
+        Long ownerId = createUser("Ольга", "olga39@ya.ru");
+        Long bookerId = createUser("Иван", "ivan40@ya.ru");
+        Long itemId = createItem(ownerId, DRILL);
+        Item item = itemRepository.findById(itemId).orElseThrow();
+        User booker = userRepository.findById(bookerId).orElseThrow();
+        LocalDateTime now = LocalDateTime.now();
+        saveBooking(item, booker, now.minusDays(2), now.minusDays(1), BookingStatus.APPROVED);
+        saveBooking(item, booker, now.plusDays(1), now.plusDays(2), BookingStatus.APPROVED);
+
+        mockMvc.perform(get("/items/{itemId}", itemId).header(USER_ID_HEADER, bookerId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lastBooking").value(nullValue()))
+                .andExpect(jsonPath("$.nextBooking").value(nullValue()));
     }
 
     private Long saveBooking(Item item, User booker, LocalDateTime start, LocalDateTime end, BookingStatus status) {

@@ -1,25 +1,35 @@
 package ru.practicum.shareit.item;
 
 import org.springframework.stereotype.Service;
+import ru.practicum.shareit.booking.BookingRepository;
+import ru.practicum.shareit.booking.BookingRepository.BookingDates;
+import ru.practicum.shareit.booking.BookingStatus;
 import ru.practicum.shareit.exception.InvalidDataException;
 import ru.practicum.shareit.exception.ItemNotFoundException;
+import ru.practicum.shareit.item.dto.ItemDetailsDto;
 import ru.practicum.shareit.item.dto.ItemDto;
 import ru.practicum.shareit.item.model.Item;
 import ru.practicum.shareit.item.storage.ItemRepository;
 import ru.practicum.shareit.user.User;
 import ru.practicum.shareit.user.UserService;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class ItemServiceImpl implements ItemService {
     private final ItemRepository itemRepository;
     private final UserService userService;
+    private final BookingRepository bookingRepository;
 
-    public ItemServiceImpl(ItemRepository itemRepository, UserService userService) {
+    public ItemServiceImpl(ItemRepository itemRepository, UserService userService,
+                           BookingRepository bookingRepository) {
         this.itemRepository = itemRepository;
         this.userService = userService;
+        this.bookingRepository = bookingRepository;
     }
 
     @Override
@@ -40,8 +50,8 @@ public class ItemServiceImpl implements ItemService {
     }
 
     @Override
-    public ItemDto getItem(Long itemId) {
-        return ItemMapper.toDto(findItem(itemId));
+    public ItemDetailsDto getItem(Long itemId) {
+        return new ItemDetailsDto(ItemMapper.toDto(findItem(itemId)), null, null);
     }
 
     @Override
@@ -74,9 +84,27 @@ public class ItemServiceImpl implements ItemService {
     }
 
     @Override
-    public List<ItemDto> getOwnerItems(Long ownerId) {
+    public List<ItemDetailsDto> getOwnerItems(Long ownerId) {
         userService.checkUserExists(ownerId);
-        return toDtoList(itemRepository.findAllByOwner_Id(ownerId));
+        List<Item> items = itemRepository.findAllByOwner_Id(ownerId);
+        if (items.isEmpty()) {
+            return List.of();
+        }
+
+        Map<Long, BookingDates> datesByItem = new HashMap<>();
+        for (BookingDates dates : bookingRepository.findBookingDates(ownerId, BookingStatus.APPROVED,
+                LocalDateTime.now())) {
+            datesByItem.put(dates.getItemId(), dates);
+        }
+
+        List<ItemDetailsDto> result = new ArrayList<>();
+        for (Item item : items) {
+            BookingDates dates = datesByItem.get(item.getId());
+            LocalDateTime lastBooking = dates == null ? null : dates.getLastBooking();
+            LocalDateTime nextBooking = dates == null ? null : dates.getNextBooking();
+            result.add(new ItemDetailsDto(ItemMapper.toDto(item), lastBooking, nextBooking));
+        }
+        return result;
     }
 
     @Override
