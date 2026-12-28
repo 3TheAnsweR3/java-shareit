@@ -205,6 +205,29 @@ public class UserApiTest {
     }
 
     @Test
+    @DisplayName("Нельзя удалить пользователя, у которого есть вещи")
+    void shouldNotDeleteUserWithItems() throws Exception {
+        Long ownerId = createUser("Иван", "ivan64@ya.ru");
+
+        mockMvc.perform(post("/items")
+                        .header("X-Sharer-User-Id", ownerId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Дрель\",\"description\":\"Дрель 800 Вт\",\"available\":true}"))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(delete("/users/{id}", ownerId))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(get("/users/{id}", ownerId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(ownerId));
+
+        mockMvc.perform(get("/items").header("X-Sharer-User-Id", ownerId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value("Дрель"));
+    }
+
+    @Test
     @DisplayName("Возвращает 404 после удаления пользователя")
     void shouldReturnNotFoundIfUserWasDeleted() throws Exception {
         Long userId = createUser("Алексей", "aleksey22@ya.ru");

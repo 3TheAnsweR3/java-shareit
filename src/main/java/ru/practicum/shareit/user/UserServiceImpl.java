@@ -1,8 +1,10 @@
 package ru.practicum.shareit.user;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import ru.practicum.shareit.exception.EmailAlreadyExistsException;
 import ru.practicum.shareit.exception.InvalidDataException;
+import ru.practicum.shareit.exception.UserDeletionException;
 import ru.practicum.shareit.exception.UserNotFoundException;
 import ru.practicum.shareit.user.storage.UserRepository;
 
@@ -55,8 +57,12 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional
     public void deleteUser(Long id) {
         checkUserExists(id);
+        if (userRepository.hasRelatedRecords(id)) {
+            throw new UserDeletionException("Нельзя удалить пользователя, у которого есть связанные записи");
+        }
         userRepository.deleteById(id);
     }
 }
