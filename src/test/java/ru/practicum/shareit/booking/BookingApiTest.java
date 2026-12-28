@@ -50,6 +50,25 @@ public class BookingApiTest {
     private UserRepository userRepository;
 
     @Test
+    @DisplayName("Владелец не может забронировать свою вещь")
+    void shouldRejectBookingOwnItem() throws Exception {
+        Long ownerId = createUser("Иван", "ivan19@ya.ru");
+        Long itemId = createItem(ownerId, DRILL);
+        LocalDateTime start = LocalDateTime.now().plusDays(1);
+        BookingRequestDto request = new BookingRequestDto(itemId, start, start.plusDays(1));
+
+        mockMvc.perform(post("/bookings")
+                        .header(USER_ID_HEADER, ownerId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(get("/bookings").header(USER_ID_HEADER, ownerId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
     @DisplayName("Владелец подтверждает бронирование")
     void shouldApproveBooking() throws Exception {
         Long ownerId = createUser("Иван", "ivan11@ya.ru");

@@ -36,6 +36,9 @@ public class BookingServiceImpl implements BookingService {
         User booker = userService.findById(bookerId);
         Item item = itemRepository.findById(request.getItemId())
                 .orElseThrow(() -> new ItemNotFoundException(request.getItemId()));
+        if (item.getOwner().getId().equals(bookerId)) {
+            throw new InvalidDataException("Нельзя забронировать свою вещь");
+        }
         if (!item.isAvailable()) {
             throw new ItemUnavailableException("Эта вещь недоступна к бронированию");
         }
