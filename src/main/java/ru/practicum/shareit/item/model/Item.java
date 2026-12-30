@@ -1,6 +1,8 @@
 package ru.practicum.shareit.item.model;
 
+import jakarta.persistence.*;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.NonNull;
 import lombok.Setter;
 import ru.practicum.shareit.request.ItemRequest;
@@ -8,12 +10,21 @@ import ru.practicum.shareit.user.User;
 
 @Getter
 @Setter
+@Entity
+@Table(name = "items")
+@NoArgsConstructor
 public class Item {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String name;
     private String description;
+    @Column(name = "is_available")
     private boolean available;
-    private final User owner;
+    @ManyToOne
+    @JoinColumn(name = "owner_id")
+    private User owner;
+    @Transient
     private ItemRequest request;
 
     public Item(@NonNull String name,
@@ -35,5 +46,4 @@ public class Item {
         }
         this.id = id;
     }
-
 }
